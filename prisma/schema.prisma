@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobs      Job[]
+}
+
+model Job {
+  id             String      @id @default(cuid())
+  title          String
+  description    String
+  skills         String[]
+  status         JobStatus   @default(Open)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  createdById    String
+  department     String?
+  employmentType String?
+  experience     String?
+  location       String?
+  salary         String?
+  candidates     Candidate[]
+  createdBy      User        @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model Candidate {
+  id                String          @id @default(cuid())
+  name              String
+  email             String          @unique
+  phone             String?
+  location          String?
+  currentRole       String?
+  noticePeriod      String?
+  salaryExpectation String?
+  linkedin          String?
+  resumeUrl         String
+  status            CandidateStatus @default(Applied)
+  magicToken        String?         @unique
+  tokenExpiry       DateTime?
+  formSubmitted     Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  jobId             String
+  job               Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  interviews        Interview[]
+  documents         OfferDocument[]
+  timelines         Timeline[]
+}
+
+model Interview {
+  id             String          @id @default(cuid())
+  interviewDate  DateTime
+  interviewer    String
+  type           InterviewType
+  notes          String?
+  status         InterviewStatus @default(Scheduled)
+  recommendation Recommendation?
+  feedback       String?
+  createdAt      DateTime        @default(now())
+  candidateId    String
+  interviewTime  String?
+  duration       String?
+  meetingLink    String?
+  rating         Int?
+  candidate      Candidate       @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+}
+
+model Timeline {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  createdAt   DateTime  @default(now())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+}
+
+model OfferDocument {
+  id               String    @id @default(cuid())
+  roleTitle        String
+  salary           String
+  startDate        DateTime
+  reportingManager String
+  location         String
+  createdAt        DateTime  @default(now())
+  candidateId      String
+  ndaFileName      String?
+  ndaFileSize      Int?
+  ndaMimeType      String?
+  ndaPdf           Bytes?
+  offerFileName    String?
+  offerPdf         Bytes?
+  offerFileSize    Int?
+  offerMimeType    String?
+  candidate        Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+}
+
+enum CandidateStatus {
+  Applied
+  FormSubmitted
+  InterviewScheduled
+  OfferSent
+  Hired
+  Rejected
+  InterviewCompleted
+}
+
+enum JobStatus {
+  Open
+  Closed
+}
+
+enum InterviewType {
+  Screening
+  Technical
+}
+
+enum InterviewStatus {
+  Scheduled
+  Completed
+  Cancelled
+}
+
+enum Recommendation {
+  Hire
+  Maybe
+  NoHire
+}
